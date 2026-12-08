@@ -9,15 +9,20 @@
   <link rel="apple-touch-icon" href="./icon-192.png">
   <link rel="icon" href="./icon-192.png">
   <title>青瓷发票台账</title>
-  <script type="module" crossorigin src="./assets/index-CBKuFixE.js"></script>
-  <link rel="modulepreload" crossorigin href="./assets/recognition-C0O-ikNK.js">
+  <script type="module" crossorigin src="./assets/index-OpMNi29N.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/recognition-CV-huNR1.js">
   <link rel="stylesheet" crossorigin href="./assets/index-C5y81JTh.css">
 </head>
 <body>
   <div class="app">
     <header class="top"><img src="./icon-192.png" width="40" height="40" alt=""><div class="brand">青瓷台账</div><div id="top-action"></div></header>
     <aside class="update" id="update" hidden><span>新版已下载，完成手头操作后可更新。</span><button type="button" id="apply-update" class="secondary">更新应用</button></aside>
-    <main id="main" tabindex="-1" aria-label="台账内容"><p class="notice">正在打开本机台账…</p></main>
+    <main id="main" tabindex="-1" aria-label="台账内容">
+      <section class="notice" id="startup" role="status">
+        <p id="startup-message">正在打开本机台账…</p>
+        <button id="startup-retry" class="secondary" type="button" hidden>重试打开</button>
+      </section>
+    </main>
     <div class="bottom"><div id="dock" class="dock" hidden></div><nav class="tabs" id="tabs" aria-label="主要功能"></nav></div>
   </div>
   <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
@@ -26,5 +31,40 @@
   <input type="file" id="camera-files" accept="image/*" capture="environment" hidden>
   <input type="file" id="tax-files" accept=".xlsx,.csv,.tsv" hidden>
   <input type="file" id="restore-files" accept=".zip,.plist,application/zip" hidden>
+  <script>
+    (function () {
+      var status = document.getElementById('startup');
+      var retry = document.getElementById('startup-retry');
+      var message = document.getElementById('startup-message');
+      function report(text) {
+        if (!status.isConnected) return;
+        message.textContent = text;
+        retry.hidden = false;
+      }
+      window.addEventListener('error', function (event) {
+        if (event.target instanceof HTMLScriptElement && event.target.type === 'module') {
+          report('网页程序加载失败。请联网后点「重试打开」。');
+        }
+      }, true);
+      window.setTimeout(function () {
+        if (retry.hidden) report('打开台账用时较长。可以继续等候，或点「重试打开」。');
+      }, 10000);
+      retry.addEventListener('click', function () {
+        retry.disabled = true;
+        message.textContent = '正在重新打开台账…';
+        var worker = navigator.serviceWorker;
+        if (!worker) { location.reload(); return; }
+        window.setTimeout(function () { location.reload(); }, 2500);
+        worker.getRegistration().then(function (registration) {
+          if (registration && registration.waiting) {
+            worker.addEventListener('controllerchange', function () { location.reload(); }, { once: true });
+            registration.waiting.postMessage('activate-update');
+          } else {
+            location.reload();
+          }
+        }).catch(function () { location.reload(); });
+      });
+    }());
+  </script>
 </body>
 </html>
